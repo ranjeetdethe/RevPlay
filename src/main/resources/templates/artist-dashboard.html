@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments :: head('RevPlay - Artist Dashboard')}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments :: sidebar(activePage='dashboard')}">
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header th:replace="~{fragments :: header}">
+            </header>
+
+            <div class="content-body">
+                <h1 class="section-title">
+                    <i class="fas fa-chart-line" style="color: var(--accent-primary);"></i> Artist Dashboard
+                </h1>
+
+                <!-- Stats Cards -->
+                <div
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                    <!-- Total Plays -->
+                    <div class="stat-card"
+                        style="background: rgba(255, 255, 255, 0.05); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+                        <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                            <i class="fas fa-play" style="margin-right: 0.5rem; color: #6366f1;"></i> Total Plays
+                        </div>
+                        <div style="font-size: 2.5rem; font-weight: 700;" id="totalPlays">0</div>
+                    </div>
+
+                    <!-- Unique Listeners -->
+                    <div class="stat-card"
+                        style="background: rgba(255, 255, 255, 0.05); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+                        <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                            <i class="fas fa-users" style="margin-right: 0.5rem; color: #10b981;"></i> Unique Listeners
+                        </div>
+                        <div style="font-size: 2.5rem; font-weight: 700;" id="uniqueListeners">0</div>
+                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">(Last 30
+                            days)</div>
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div
+                    style="background: rgba(255, 255, 255, 0.05); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 2rem;">
+                    <h3 style="margin-bottom: 1.5rem; font-size: 1.2rem;">
+                        <i class="fas fa-chart-area"></i> Streaming Trends (Last 30 Days)
+                    </h3>
+                    <div style="height: 300px; width: 100%;">
+                        <canvas id="streamsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Top Songs -->
+                <h3 style="margin-bottom: 1rem; font-size: 1.2rem;">
+                    <i class="fas fa-trophy" style="color: #f59e0b;"></i> Top Songs
+                </h3>
+                <div id="topSongsList" style="display: flex; flex-direction: column; gap: 0rem;">
+                    <!-- Headers -->
+                    <div
+                        style="display: grid; grid-template-columns: 50px 1fr 100px; padding: 0.75rem 1rem; color: var(--text-secondary); border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.9rem;">
+                        <span>#</span>
+                        <span>Title</span>
+                        <span style="text-align: right;">Plays</span>
+                    </div>
+                    <div class="loading"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Music Player -->
+        <div th:replace="~{fragments :: player}">
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <div th:replace="~{fragments :: scripts}"></div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadArtistAnalytics();
+        });
+
+        async function loadArtistAnalytics() {
+            try {
+                const response = await fetch('/api/artists/analytics', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('jwtToken')
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to fetch analytics');
+                const data = await response.json();
+
+                // Update Stats
+                document.getElementById('totalPlays').textContent = data.totalPlays.toLocaleString();
+                document.getElementById('uniqueListeners').textContent = data.uniqueListeners.toLocaleString();
+
+                // Build Chart
+                renderChart(data.dailyPlays);
+
+                // Build Top Songs
+                renderTopSongs(data.topSongs);
+
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        function renderChart(dailyPlays) {
+            const ctx = document.getElementById('streamsChart').getContext('2d');
+            const dates = Object.keys(dailyPlays);
+            const counts = Object.values(dailyPlays);
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Plays',
+                        data: counts,
+                        borderColor: '#6366f1',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#888' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#888', maxTicksLimit: 10 }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+
+        function renderTopSongs(songs) {
+            const container = document.getElementById('topSongsList');
+            container.innerHTML = ''; // Request clear
+
+            // Add Headers again if cleared (or manipulate DOM better, simplified here)
+            container.innerHTML = `
+                <div style="display: grid; grid-template-columns: 50px 1fr 100px; padding: 0.75rem 1rem; color: var(--text-secondary); border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.9rem;">
+                     <span>#</span>
+                     <span>Title</span>
+                     <span style="text-align: right;">Plays</span>
+                </div>
+            `;
+
+            if (!songs || songs.length === 0) {
+                container.innerHTML += '<div style="padding: 2rem; text-align: center; color: var(--text-secondary);">No data available</div>';
+                return;
+            }
+
+            songs.forEach((song, index) => {
+                const row = document.createElement('div');
+                row.className = 'playlist-row';
+                row.style.display = 'grid';
+                row.style.gridTemplateColumns = '50px 1fr 100px';
+                row.style.padding = '0.75rem 1rem';
+                row.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+                row.style.alignItems = 'center';
+
+                row.innerHTML = `
+                    <span style="color: var(--text-secondary);">${index + 1}</span>
+                    <span style="font-weight: 500; color: white;">
+                        <a href="#" onclick="playSongById(${song.songId}); return false;" style="color: inherit; text-decoration: none;">
+                            ${escapeHtml(song.title)}
+                        </a>
+                    </span>
+                    <span style="text-align: right; color: var(--text-secondary);">${song.playCount.toLocaleString()}</span>
+                `;
+                container.appendChild(row);
+            });
+        }
+    </script>
+</body>
+
+</html>

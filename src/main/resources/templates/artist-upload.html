@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments :: head('RevPlay - Upload Song')}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments :: sidebar(activePage='upload')}">
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header th:replace="~{fragments :: header}">
+            </header>
+
+            <div class="content-body">
+                <h1 class="section-title">
+                    <i class="fas fa-cloud-upload-alt" style="color: var(--accent-primary);"></i> Upload New Song
+                </h1>
+
+                <!-- Success Alert -->
+                <div id="successAlert" class="alert alert-success" style="display: none;">
+                    <i class="fas fa-check-circle"></i>
+                    <span id="successMessage"></span>
+                </div>
+
+                <!-- Error Alert -->
+                <div id="errorAlert" class="alert alert-danger" style="display: none;">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span id="errorMessage"></span>
+                </div>
+
+                <!-- Upload Form -->
+                <div class="form-container" style="max-width: 700px; margin: 0 auto 2rem 0;">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="title" class="form-label">
+                                <i class="fas fa-music"></i> Song Title *
+                            </label>
+                            <input type="text" id="title" name="title" class="form-input" placeholder="Enter song title"
+                                required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="genre" class="form-label">
+                                <i class="fas fa-guitar"></i> Genre *
+                            </label>
+                            <select id="genre" name="genre" class="form-select" required>
+                                <option value="">Select genre</option>
+                                <option value="Pop">Pop</option>
+                                <option value="Rock">Rock</option>
+                                <option value="Jazz">Jazz</option>
+                                <option value="Hip Hop">Hip Hop</option>
+                                <option value="Electronic">Electronic</option>
+                                <option value="Classical">Classical</option>
+                                <option value="R&B">R&B</option>
+                                <option value="Country">Country</option>
+                                <option value="Reggae">Reggae</option>
+                                <option value="Blues">Blues</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="duration" class="form-label">
+                                <i class="fas fa-clock"></i> Duration (seconds) *
+                            </label>
+                            <input type="number" id="duration" name="duration" class="form-input"
+                                placeholder="e.g., 180 for 3 minutes" min="1" required>
+                            <small style="color: var(--text-secondary); font-size: 0.85rem; opacity: 0.7;">Enter
+                                duration in seconds (e.g., 180 = 3:00)</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="audioFile" class="form-label">
+                                <i class="fas fa-file-audio"></i> Audio File * (MP3, WAV, etc.)
+                            </label>
+                            <input type="file" id="audioFile" name="audioFile" class="form-input" accept="audio/*"
+                                required>
+                            <small style="color: var(--text-secondary); font-size: 0.85rem; opacity: 0.7;">Max size:
+                                50MB</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="coverImage" class="form-label">
+                                <i class="fas fa-image"></i> Cover Image (Optional)
+                            </label>
+                            <input type="file" id="coverImage" name="coverImage" class="form-input" accept="image/*">
+                            <small style="color: var(--text-secondary); font-size: 0.85rem; opacity: 0.7;">Max size: 5MB
+                                (JPG, PNG)</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label
+                                style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-secondary);">
+                                <input type="checkbox" id="isPublic" name="isPublic" checked style="width: auto;">
+                                <span><i class="fas fa-globe"></i> Make this song public</span>
+                            </label>
+                        </div>
+
+                        <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                            <button type="submit" class="btn btn-primary"
+                                style="flex: 1; justify-content: center; font-size: 1.05rem; padding: 1rem;">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <span id="uploadBtnText">Upload Song</span>
+                            </button>
+                            <a href="/artist/dashboard" class="btn btn-secondary" style="padding: 1rem 2rem;">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Upload Progress -->
+                <div id="uploadProgress" style="display: none; margin-top: 2rem; max-width: 700px;">
+                    <div
+                        style="background: rgba(255, 255, 255, 0.05); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+                        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                            <div class="loading"></div>
+                            <span style="color: var(--text-secondary);">Uploading your song...</span>
+                        </div>
+                        <div class="progress-bar" style="height: 8px;">
+                            <div class="progress-bar__fill" id="uploadProgressBar"
+                                style="width: 0%; transition: width 0.3s ease;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Music Player -->
+        <div th:replace="~{fragments :: player}">
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <div th:replace="~{fragments :: scripts}"></div>
+
+    <script>
+        const uploadForm = document.getElementById('uploadForm');
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const btnText = document.getElementById('uploadBtnText');
+            const originalText = "Upload Song";
+
+            // Get JWT token
+            const token = localStorage.getItem('jwtToken');
+            if (!token) {
+                showError('Please login first');
+                setTimeout(() => window.location.href = '/login', 2000);
+                return;
+            }
+
+            // Validate files
+            const audioFile = document.getElementById('audioFile').files[0];
+            if (!audioFile) {
+                showError('Please select an audio file');
+                return;
+            }
+
+            if (audioFile.size > 50 * 1024 * 1024) {
+                showError('Audio file size must be less than 50MB');
+                return;
+            }
+
+            const coverImage = document.getElementById('coverImage').files[0];
+            if (coverImage && coverImage.size > 5 * 1024 * 1024) {
+                showError('Image file size must be less than 5MB');
+                return;
+            }
+
+            // Show loading
+            submitBtn.disabled = true;
+            btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+            document.getElementById('uploadProgress').style.display = 'block';
+
+            // Prepare form data
+            const formData = new FormData();
+            formData.append('title', document.getElementById('title').value);
+            formData.append('genre', document.getElementById('genre').value);
+            formData.append('duration', document.getElementById('duration').value);
+            formData.append('audioFile', audioFile);
+            if (coverImage) {
+                formData.append('coverImage', coverImage);
+            }
+            formData.append('isPublic', document.getElementById('isPublic').checked);
+
+            // Simulate progress (for UI)
+            let progress = 0;
+            const progressBar = document.getElementById('uploadProgressBar');
+            const progressInterval = setInterval(() => {
+                if (progress < 90) {
+                    progress += Math.random() * 10;
+                    progressBar.style.width = Math.min(progress, 90) + '%';
+                }
+            }, 500);
+
+            try {
+                // Determine if we need to create an album first if user requested it (future feature), 
+                // but currently just POST /api/songs
+
+                const response = await fetch('/api/songs', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                        // Do NOT set Content-Type header when sending FormData; browser sets it with boundary
+                    },
+                    body: formData
+                });
+
+                clearInterval(progressInterval);
+                progressBar.style.width = '100%';
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showSuccess('Song uploaded successfully! Redirecting...');
+                    btnText.innerHTML = '<i class="fas fa-check"></i> Uploaded!';
+                    e.target.reset();
+                    setTimeout(() => {
+                        window.location.href = '/artist/dashboard';
+                    }, 2000);
+                } else {
+                    showError(data.message || 'Upload failed. Please try again.');
+                    submitBtn.disabled = false;
+                    btnText.textContent = originalText;
+                    document.getElementById('uploadProgress').style.display = 'none';
+                }
+            } catch (error) {
+                clearInterval(progressInterval);
+                console.error('Upload error:', error);
+                showError('An error occurred during upload. Please try again.');
+                submitBtn.disabled = false;
+                btnText.textContent = originalText;
+                document.getElementById('uploadProgress').style.display = 'none';
+            }
+        });
+
+        function showSuccess(message) {
+            const alert = document.getElementById('successAlert');
+            document.getElementById('successMessage').textContent = message;
+            alert.style.display = 'flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => alert.style.display = 'none', 5000);
+        }
+
+        function showError(message) {
+            const alert = document.getElementById('errorAlert');
+            document.getElementById('errorMessage').textContent = message;
+            alert.style.display = 'flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => alert.style.display = 'none', 5000);
+        }
+    </script>
+</body>
+
+</html>

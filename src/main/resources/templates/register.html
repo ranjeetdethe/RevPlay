@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments :: head('RevPlay - Sign Up')}">
+</head>
+
+<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem 0;">
+    <div class="form-container">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div style="font-size: 3rem; margin-bottom: 0.5rem;">
+                <i class="fas fa-music"
+                    style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></i>
+            </div>
+            <h1 class="form-title">Join RevPlay</h1>
+            <p style="color: var(--text-secondary); margin-top: -1rem;">Create your account and start listening</p>
+        </div>
+
+        <!-- Error Alert -->
+        <div id="errorAlert" class="alert alert-danger" style="display: none;">
+            <i class="fas fa-exclamation-circle"></i>
+            <span id="errorMessage"></span>
+        </div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="username" class="form-label">
+                    <i class="fas fa-user"></i> Username
+                </label>
+                <input type="text" id="username" name="username" class="form-input"
+                    placeholder="Choose a unique username" minlength="3" maxlength="20" required>
+                <small style="color: var(--text-muted); font-size: 0.85rem;">3-20 characters</small>
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label">
+                    <i class="fas fa-envelope"></i> Email
+                </label>
+                <input type="email" id="email" name="email" class="form-input" placeholder="your@email.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">
+                    <i class="fas fa-lock"></i> Password
+                </label>
+                <input type="password" id="password" name="password" class="form-input"
+                    placeholder="Create a strong password" minlength="6" required>
+                <small style="color: var(--text-muted); font-size: 0.85rem;">Minimum 6 characters</small>
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPassword" class="form-label">
+                    <i class="fas fa-lock"></i> Confirm Password
+                </label>
+                <input type="password" id="confirmPassword" name="confirmPassword" class="form-input"
+                    placeholder="Re-enter your password" required>
+            </div>
+
+            <div class="form-group">
+                <label for="role" class="form-label">
+                    <i class="fas fa-user-tag"></i> I am a...
+                </label>
+                <select id="role" name="role" class="form-select" required>
+                    <option value="">Select your role</option>
+                    <option value="USER">Listener - I want to discover and stream music</option>
+                    <option value="ARTIST">Artist - I want to upload and share my music</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="bioGroup" style="display: none;">
+                <label for="bio" class="form-label">
+                    <i class="fas fa-info-circle"></i> Bio (Optional)
+                </label>
+                <textarea id="bio" name="bio" class="form-input" rows="3"
+                    placeholder="Tell us about yourself..."></textarea>
+                <small style="color: var(--text-muted); font-size: 0.85rem;">Artists can share their story</small>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label
+                    style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: var(--text-secondary); font-size: 0.9rem;">
+                    <input type="checkbox" name="terms" style="width: auto; margin-top: 0.25rem;" required>
+                    <span>I agree to the Terms of Service and Privacy Policy</span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary"
+                style="width: 100%; justify-content: center; font-size: 1.05rem; padding: 1rem;">
+                <i class="fas fa-user-plus"></i>
+                <span id="registerBtnText">Create Account</span>
+            </button>
+        </form>
+
+        <div
+            style="text-align: center; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1);">
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+                Already have an account?
+            </p>
+            <a href="/login" class="btn btn-secondary" style="width: 100%; justify-content: center;">
+                <i class="fas fa-sign-in-alt"></i>
+                Log In
+            </a>
+        </div>
+
+        <div style="text-align: center; margin-top: 1.5rem;">
+            <a href="/" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">
+                <i class="fas fa-arrow-left"></i> Back to Home
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Show bio field for artists
+        document.getElementById('role').addEventListener('change', (e) => {
+            const bioGroup = document.getElementById('bioGroup');
+            if (e.target.value === 'ARTIST') {
+                bioGroup.style.display = 'block';
+            } else {
+                bioGroup.style.display = 'none';
+            }
+        });
+
+        // Form submission
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            // Validate password match
+            if (password !== confirmPassword) {
+                showError('Passwords do not match');
+                return;
+            }
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const btnText = document.getElementById('registerBtnText');
+            const originalText = "Create Account";
+
+            // Show loading
+            submitBtn.disabled = true;
+            btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+
+            const formData = {
+                username: document.getElementById('username').value,
+                email: document.getElementById('email').value,
+                password: password,
+                role: document.getElementById('role').value,
+                bio: document.getElementById('bio').value || null
+            };
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Store JWT token
+                    localStorage.setItem('jwtToken', data.token);
+                    localStorage.setItem('username', data.username);
+                    localStorage.setItem('userRole', data.role);
+
+                    // Show success
+                    btnText.innerHTML = '<i class="fas fa-check"></i> Success!';
+
+                    // Redirect
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 500);
+                } else {
+                    // Show error
+                    showError(data.message || 'Registration failed. Please try again.');
+                    submitBtn.disabled = false;
+                    btnText.textContent = originalText;
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                showError('An error occurred. Please try again.');
+                submitBtn.disabled = false;
+                btnText.textContent = originalText;
+            }
+        });
+
+        function showError(message) {
+            const errorAlert = document.getElementById('errorAlert');
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.textContent = message;
+            errorAlert.style.display = 'flex';
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Hide after 5 seconds
+            setTimeout(() => {
+                errorAlert.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>

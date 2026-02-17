@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments :: head('RevPlay - Favorites')}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments :: sidebar(activePage='favorites')}">
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header th:replace="~{fragments :: header}">
+            </header>
+
+            <div class="content-body">
+                <h1 class="section-title">
+                    <i class="fas fa-heart" style="color: var(--accent-primary);"></i> Liked Songs
+                </h1>
+
+                <!-- Favorites List Container -->
+                <div id="favoritesList" style="display: flex; flex-direction: column; gap: 0rem;">
+                    <div class="loading"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Music Player -->
+        <div th:replace="~{fragments :: player}">
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <div th:replace="~{fragments :: scripts}"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFavorites();
+        });
+    </script>
+</body>
+
+</html>

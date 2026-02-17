@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments :: head('RevPlay - History')}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments :: sidebar(activePage='history')}">
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header th:replace="~{fragments :: header}">
+            </header>
+
+            <div class="content-body">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h1 class="section-title" style="margin-bottom: 0;">
+                        <i class="fas fa-clock-rotate-left" style="color: var(--accent-primary);"></i> Listening History
+                    </h1>
+                    <button class="btn btn-secondary" onclick="clearHistory()"
+                        style="font-size: 0.9rem; padding: 0.5rem 1rem;">
+                        <i class="fas fa-trash-alt"></i> Clear History
+                    </button>
+                </div>
+
+                <div id="historyList" style="display: flex; flex-direction: column; gap: 0rem;">
+                    <!-- Headers -->
+                    <div
+                        style="display: grid; grid-template-columns: 50px 1fr 1fr 150px 50px; padding: 0.5rem 1rem; color: var(--text-secondary); border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.9rem;">
+                        <span>#</span>
+                        <span>Title</span>
+                        <span>Artist</span>
+                        <span>Played At</span>
+                        <span></span>
+                    </div>
+
+                    <div class="loading"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Music Player -->
+        <div th:replace="~{fragments :: player}">
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <div th:replace="~{fragments :: scripts}"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+        });
+
+        async function clearHistory() {
+            if (!confirm('Are you sure you want to clear your listening history?')) return;
+
+            try {
+                const response = await fetch('/api/history', {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('jwtToken')
+                    }
+                });
+
+                if (response.ok) {
+                    loadHistory();
+                } else {
+                    alert('Failed to clear history');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+    </script>
+</body>
+
+</html>

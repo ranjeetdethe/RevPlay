@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments :: head('RevPlay - Browse')}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments :: sidebar(activePage='browse')}">
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header th:replace="~{fragments :: header}">
+            </header>
+
+            <div class="content-body">
+                <h1 class="section-title">
+                    <i class="fas fa-compass"></i> Browse Music
+                </h1>
+
+                <!-- Genre Filters -->
+                <div style="display: flex; gap: 0.75rem; margin-bottom: 2rem; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" onclick="loadSongs()">
+                        All
+                    </button>
+                    <button class="btn btn-secondary" onclick="loadSongsByGenre('Pop')">
+                        Pop
+                    </button>
+                    <button class="btn btn-secondary" onclick="loadSongsByGenre('Rock')">
+                        Rock
+                    </button>
+                    <button class="btn btn-secondary" onclick="loadSongsByGenre('Jazz')">
+                        Jazz
+                    </button>
+                    <button class="btn btn-secondary" onclick="loadSongsByGenre('Hip Hop')">
+                        Hip Hop
+                    </button>
+                    <button class="btn btn-secondary" onclick="loadSongsByGenre('Electronic')">
+                        Electronic
+                    </button>
+                    <button class="btn btn-secondary" onclick="loadSongsByGenre('Classical')">
+                        Classical
+                    </button>
+                </div>
+
+                <!-- Songs Grid -->
+                <div class="song-grid" id="songsContainer">
+                    <!-- Songs loaded dynamically -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Music Player -->
+        <div th:replace="~{fragments :: player}">
+        </div>
+    </div>
+
+    <div th:replace="~{fragments :: scripts}"></div>
+</body>
+
+</html>

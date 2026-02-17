@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments :: head('RevPlay - Home')}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments :: sidebar(activePage='home')}">
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header th:replace="~{fragments :: header}">
+            </header>
+
+            <!-- Content Body -->
+            <div class="content-body">
+                <!-- Hero Section -->
+                <section class="hero" style="margin-bottom: 2rem;">
+                    <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-primary);">
+                        Good Afternoon
+                    </h1>
+                    <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                        <a href="/browse" class="btn btn-primary">
+                            <i class="fas fa-play"></i> Start Listening
+                        </a>
+                    </div>
+                </section>
+
+                <!-- Featured Songs -->
+                <section>
+                    <h2 class="section-title">
+                        <i class="fas fa-fire"></i> Trending Now
+                    </h2>
+
+                    <div class="song-grid" id="songsContainer">
+                        <!-- Song cards will be dynamically loaded here -->
+                        <div class="loading"></div>
+                    </div>
+                </section>
+
+                <!-- New Releases -->
+                <section style="margin-top: 3rem;">
+                    <h2 class="section-title">
+                        <i class="fas fa-sparkles"></i> New Releases
+                    </h2>
+                    <div class="song-grid" id="newReleasesContainer">
+                        <!-- New releases will be loaded here -->
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Music Player -->
+        <div th:replace="~{fragments :: player}">
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <div th:replace="~{fragments :: scripts}"></div>
+</body>
+
+</html>
