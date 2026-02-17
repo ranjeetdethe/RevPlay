@@ -1,7 +1,9 @@
 package org.revplay.project.revplay.controller;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 /**
  * View Controller for serving HTML pages
@@ -57,5 +59,11 @@ public class ViewController {
     @GetMapping("/artist/albums")
     public String artistAlbums() {
         return "artist-albums";
+    }
+
+    @GetMapping("/playlists/{id}")
+    public String playlistDetails(@PathVariable Long id, Model model) {
+        model.addAttribute("playlistId", id);
+        return "playlist-details";
     }
 }

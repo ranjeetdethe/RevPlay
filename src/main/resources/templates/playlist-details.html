@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments :: head('RevPlay - Playlist')}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments :: sidebar(activePage='playlists')}">
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header th:replace="~{fragments :: header}">
+            </header>
+
+            <div class="content-body">
+                <div style="margin-bottom: 2rem;">
+                    <a href="/playlists"
+                        style="color: var(--text-secondary); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; width: fit-content;">
+                        <i class="fas fa-arrow-left"></i> Back to Playlists
+                    </a>
+
+                    <div style="display: flex; align-items: flex-end; gap: 1.5rem;">
+                        <div
+                            style="width: 232px; height: 232px; background: linear-gradient(135deg, #444, #222); display: flex; align-items: center; justify-content: center; border-radius: 4px; box-shadow: 0 4px 60px rgba(0,0,0,0.5);">
+                            <i class="fas fa-music" style="font-size: 5rem; color: #666; opacity: 0.5;"></i>
+                        </div>
+                        <div>
+                            <span
+                                style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">Playlist</span>
+                            <h1 id="playlistName"
+                                style="font-size: 4rem; font-weight: 900; margin: 0.5rem 0; line-height: 1;">Loading...
+                            </h1>
+                            <p id="playlistDesc" style="color: var(--text-secondary);">...</p>
+                            <div
+                                style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.9rem;">
+                                <span style="color: white; font-weight: 700;" id="playlistOwner">User</span>
+                                <span>•</span>
+                                <span id="playlistCount">0 songs</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 2rem; align-items: center; margin-bottom: 2rem;">
+                    <button class="play-button"
+                        style="position: static; opacity: 1; transform: none; width: 56px; height: 56px; font-size: 1.5rem;"
+                        onclick="playPlaylist()">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <!-- Add more actions like edit/delete if owner, follow if not -->
+                </div>
+
+                <div id="playlistSongs">
+                    <div class="loading"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Music Player -->
+        <div th:replace="~{fragments :: player}">
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <div th:replace="~{fragments :: scripts}"></div>
+
+    <!-- Pass Playlist ID to JS -->
+    <script th:inline="javascript">
+        window.PRELOADED_PLAYLIST_ID = /*[[${playlistId}]]*/ null;
+    </script>
+</body>
+
+</html>

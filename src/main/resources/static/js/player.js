@@ -12,7 +12,7 @@ class MusicPlayer {
         this.isPlaying = false;
         this.isShuffle = false;
         this.repeatMode = 'none'; // 'none', 'all', 'one'
-        
+
         this.initializeElements();
         this.attachEventListeners();
     }
@@ -48,7 +48,7 @@ class MusicPlayer {
     attachEventListeners() {
         // Play/Pause
         this.playPauseBtn.addEventListener('click', () => this.togglePlayPause());
-        
+
         // Previous/Next
         this.prevBtn.addEventListener('click', () => this.playPrevious());
         this.nextBtn.addEventListener('click', () => this.playNext());
@@ -80,7 +80,7 @@ class MusicPlayer {
         this.audio.src = song.audioUrl;
         this.updatePlayerUI();
         this.audio.play();
-        
+
         // Track play count
         this.trackPlay(song.id);
     }
@@ -265,7 +265,7 @@ class MusicPlayer {
         if (this.currentSong) {
             this.playerSongTitle.textContent = this.currentSong.title;
             this.playerArtistName.textContent = this.currentSong.artistName;
-            
+
             if (this.currentSong.coverArt) {
                 this.playerAlbumArt.src = this.currentSong.coverArt;
             } else {
@@ -297,7 +297,7 @@ class MusicPlayer {
      */
     formatTime(seconds) {
         if (isNaN(seconds)) return '0:00';
-        
+
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
         return `${mins}:${secs.toString().padStart(2, '0')}`;

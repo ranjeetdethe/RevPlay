@@ -81,6 +81,9 @@ public class SecurityConfig {
                                                 .requestMatchers("/login", "/register").permitAll()
                                                 .requestMatchers("/browse", "/search").permitAll()
 
+                                                // Error page
+                                                .requestMatchers("/error").permitAll()
+
                                                 // Public API endpoints
                                                 .requestMatchers("/api/auth/**").permitAll()
 

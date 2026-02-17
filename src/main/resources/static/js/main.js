@@ -81,8 +81,11 @@ function displaySongs(songs, containerId) {
                         <i class="fas fa-music"></i>
                     </div>`
         }
-                <button class="play-button" onclick="event.stopPropagation(); playSongById(${song.id})">
+                <button class="play-button" onclick="event.stopPropagation(); playSongFromList(${index})">
                     <i class="fas fa-play"></i>
+                </button>
+                <button class="favorite-button ${song.isFavorite ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite(${song.id})">
+                    <i class="${song.isFavorite ? 'fas' : 'far'} fa-heart"></i>
                 </button>
             </div>
             <div class="song-card__title">${escapeHtml(song.title)}</div>
@@ -188,8 +191,15 @@ async function toggleFavorite(songId) {
         });
 
         if (response.ok) {
-            // Reload songs to update favorite status
-            loadSongs();
+            // Reload current view to update UI
+            const path = window.location.pathname;
+            if (path === '/favorites') {
+                loadFavorites();
+            } else if (path === '/history') {
+                loadHistory();
+            } else {
+                loadSongs(); // Default behavior (browse/home)
+            }
         }
     } catch (error) {
         console.error('Error toggling favorite:', error);
@@ -301,6 +311,13 @@ document.addEventListener('DOMContentLoaded', () => {
         loadSongs();
     } else if (path === '/playlists') {
         loadPlaylists();
+    } else if (path.match(/^\/playlists\/\d+$/)) {
+        if (typeof window.PRELOADED_PLAYLIST_ID !== 'undefined') {
+            loadPlaylistDetails(window.PRELOADED_PLAYLIST_ID);
+        } else {
+            const id = path.split('/').pop();
+            loadPlaylistDetails(id);
+        }
     } else if (path === '/favorites') {
         loadFavorites();
     } else if (path === '/history') {
@@ -329,6 +346,7 @@ window.setAuthToken = setAuthToken;
 window.loadPlaylists = loadPlaylists;
 window.loadFavorites = loadFavorites;
 window.loadHistory = loadHistory;
+window.loadPlaylistDetails = loadPlaylistDetails;
 
 
 /**
@@ -534,6 +552,101 @@ async function loadHistory() {
 async function loadArtistStats() {
     console.log('Loading artist stats...');
     // Future implementation: fetch from /api/artist/stats
+}
+
+
+/**
+ * Load Playlist Details
+ */
+async function loadPlaylistDetails(playlistId) {
+    console.log('Loading playlist:', playlistId);
+    const container = document.getElementById('playlistSongs');
+    if (!container) return; // Not on details page
+
+    const token = localStorage.getItem('jwtToken');
+    if (!token) {
+        window.location.href = '/login';
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/playlists/${playlistId}`, {
+            headers: getAuthHeaders()
+        });
+
+        if (response.ok) {
+            const playlist = await response.json();
+
+            // Update Header Info
+            const nameEl = document.getElementById('playlistName');
+            if (nameEl) nameEl.textContent = playlist.name;
+            const descEl = document.getElementById('playlistDesc');
+            if (descEl) descEl.textContent = playlist.description || '';
+            const ownerEl = document.getElementById('playlistOwner');
+            if (ownerEl) ownerEl.textContent = playlist.ownerName || 'User';
+            const countEl = document.getElementById('playlistCount');
+            if (countEl) countEl.textContent = `${playlist.songCount || 0} songs`;
+
+            // Display Songs
+            const songs = playlist.songs || [];
+
+            // Build HTML
+            let html = `
+                <div style="display: grid; grid-template-columns: 40px 1fr 1fr 100px 60px; padding: 0.5rem 1rem; color: var(--text-secondary); border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.9rem; margin-bottom: 0.5rem;">
+                    <span>#</span>
+                    <span>Title</span>
+                    <span>Artist</span>
+                    <span><i class="fas fa-clock"></i></span>
+                    <span></span>
+                </div>
+            `;
+
+            if (songs.length === 0) {
+                html += `
+                    <div style="text-align: center; padding: 4rem; color: var(--text-secondary);">
+                        <i class="fas fa-music" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                        <p>No songs in this playlist yet.</p>
+                        <a href="/browse" class="btn btn-primary" style="margin-top: 1rem;">Browse Music</a>
+                    </div>
+                `;
+            } else {
+                html += songs.map((song, index) => `
+                    <div class="playlist-row" onclick="playSongFromList(${index})">
+                        <span style="grid-column: 1;">${index + 1}</span>
+                        <div style="display: flex; align-items: center; gap: 1rem; grid-column: 2;">
+                            <img src="${song.coverArt || 'https://via.placeholder.com/40'}" alt="${escapeHtml(song.title)}">
+                            <span style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(song.title)}</span>
+                        </div>
+                        <span style="color: var(--text-secondary); grid-column: 3;">${escapeHtml(song.artistName)}</span>
+                        <span style="color: var(--text-secondary); grid-column: 4;">${formatDuration(song.durationSeconds)}</span>
+                        <button onclick="event.stopPropagation(); toggleFavorite(${song.id})" style="background: none; border: none; color: ${song.isFavorite ? 'var(--accent-primary)' : 'var(--text-secondary)'}; cursor: pointer; grid-column: 5;">
+                            <i class="${song.isFavorite ? 'fas' : 'far'} fa-heart"></i>
+                        </button>
+                    </div>
+                `).join('');
+
+                // Set player playlist
+                if (window.player) {
+                    window.player.playlist = songs;
+                }
+            }
+            container.innerHTML = html;
+
+            // Bind Play Playlist button
+            window.playPlaylist = function () {
+                if (songs.length > 0 && window.player) {
+                    window.player.setPlaylist(songs, 0);
+                    window.player.playSong(songs[0]);
+                }
+            };
+
+        } else {
+            container.innerHTML = '<div style="color: var(--error);">Failed to load playlist</div>';
+        }
+    } catch (error) {
+        console.error('Error loading playlistDetails:', error);
+        if (container) container.innerHTML = '<div style="color: var(--error);">Error loading playlist</div>';
+    }
 }
 
 /**
